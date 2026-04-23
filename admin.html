@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🔐 ALGENIS ADMIN | Acceso Restringido</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@3/dist/fp.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #000;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 16px;
+      overflow-y: auto;
+      position: relative;
+    }
+    #particles-js {
+      position: fixed; top:0; left:0; width:100%; height:100%; z-index:0;
+      background: radial-gradient(circle at 30% 30%, #1a0a2e, #000);
+    }
+    .login-container, .admin-container {
+      max-width: 560px; width: 100%; margin:0 auto; position: relative; z-index: 10;
+    }
+
+    /* ===== PANTALLA DE CASTIGO ===== */
+    .punishment-overlay {
+      position: fixed; inset:0; background: #0a0000; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(15px); flex-direction: column; padding: 30px;
+    }
+    .punishment-card {
+      max-width: 500px; text-align: center; animation: shake 0.5s infinite;
+    }
+    .punishment-icon {
+      font-size: 8rem; color: #ff0000; filter: drop-shadow(0 0 30px #ff0000);
+      margin-bottom: 30px;
+    }
+    .punishment-card h2 {
+      font-size: 2.8rem; font-weight: 900; color: #ff5555;
+      text-transform: uppercase; letter-spacing: 5px; margin-bottom: 20px;
+    }
+    .punishment-card p {
+      font-size: 1.2rem; color: #ffaaaa; margin-bottom: 30px; line-height: 1.6;
+    }
+    .countdown-timer {
+      font-family: 'Courier New', monospace; font-size: 2.5rem;
+      background: #1a0000; padding: 10px 20px; border-radius: 40px;
+      border: 2px solid #ff0000; color: #ff8888; display: inline-block;
+    }
+    @keyframes shake {
+      0%,100% { transform: translate(0,0); }
+      25% { transform: translate(-5px,0); }
+      75% { transform: translate(5px,0); }
+    }
+
+    /* ===== LOGIN (GUARDIÁN) ===== */
+    .login-card {
+      background: rgba(5, 0, 10, 0.75); backdrop-filter: blur(25px);
+      border: 2px solid #a855f7; border-radius: 60px; padding: 50px 35px;
+      box-shadow: 0 0 60px #a855f7aa, 0 0 0 4px #6a5cff inset, 0 20px 40px #000;
+      text-align: center; animation: floatIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      margin-top: 20px;
+    }
+    @keyframes floatIn {
+      0% { opacity:0; transform: translateY(40px) rotateX(5deg); }
+      100% { opacity:1; transform: translateY(0) rotateX(0); }
+    }
+    .login-icon {
+      width: 100px; height: 100px; border-radius: 30px; display: flex;
+      align-items: center; justify-content: center; margin: 0 auto 30px;
+      font-size: 3.2rem; position: relative;
+      background: linear-gradient(145deg, #1e1e2f, #0c0c14);
+      border: 3px solid #a855f7;
+      box-shadow: 0 0 0 2px #6a5cff, 0 0 40px #a855f7, inset 0 0 20px #000;
+      animation: guardianPulse 3s infinite alternate;
+    }
+    .login-icon i {
+      background: linear-gradient(135deg, #c084fc, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: 3.5rem;
+      filter: drop-shadow(0 0 15px #a855f7);
+    }
+    .login-icon::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 38px;
+      border: 2px solid #a855f7;
+      opacity: 0.6;
+      animation: guardianRing 2s infinite;
+    }
+    @keyframes guardianPulse {
+      0% { box-shadow: 0 0 0 2px #6a5cff, 0 0 40px #a855f7, inset 0 0 20px #000; }
+      100% { box-shadow: 0 0 0 4px #a855f7, 0 0 60px #c084fc, inset 0 0 30px #1a0a2e; }
+    }
+    @keyframes guardianRing {
+      0% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.08); opacity: 0.2; }
+      100% { transform: scale(1); opacity: 0.6; }
+    }
+    .login-card h2 {
+      font-weight: 900; font-size: 2.4rem; margin-bottom: 10px;
+      background: linear-gradient(135deg, #fff, #e9d5ff); -webkit-background-clip:text;
+      background-clip:text; color:transparent; text-transform: uppercase;
+      letter-spacing: 4px; text-shadow: 0 0 20px #a855f7;
+    }
+    .login-sub {
+      color: #b0b0c0; margin-bottom: 35px; font-size: 1rem; font-weight: 500;
+      border-bottom: 1px dashed #a855f7; padding-bottom: 15px;
+    }
+    .pin-input-wrapper {
+      background: #0c0810; border-radius: 80px; padding: 6px;
+      border: 2px solid #a855f7; margin-bottom: 25px;
+      box-shadow: inset 0 0 20px #000, 0 0 30px #6a5cff;
+    }
+    .pin-input-wrapper input {
+      width: 100%; padding: 22px 10px; background: transparent; border: none;
+      color: #fff; font-size: 2.6rem; text-align: center; letter-spacing: 18px;
+      font-weight: 800; outline: none; caret-color: #a855f7;
+      text-shadow: 0 0 15px #a855f7; font-family: 'Courier New', monospace;
+    }
+    .login-btn {
+      background: linear-gradient(145deg, #1e1e2f, #0c0c14); border: 2px solid #a855f7;
+      color: white; font-weight: 800; font-size: 1.4rem; padding: 18px;
+      border-radius: 60px; width: 100%; cursor: pointer;
+      box-shadow: 0 12px 0 #0c0c14, 0 6px 25px #6a5cff, 0 0 30px #a855f7;
+      transition: 0.08s; display: flex; align-items: center; justify-content: center;
+      gap: 15px; text-transform: uppercase; letter-spacing: 2px;
+    }
+    .login-btn:active { transform: translateY(6px); box-shadow: 0 6px 0 #0c0c14, 0 10px 30px #a855f7; }
+    .login-btn:disabled { opacity: 0.5; transform: none; box-shadow: 0 12px 0 #0c0c14; pointer-events: none; }
+    .error {
+      color: #ff6b6b; margin-top: 20px; font-weight: 700; text-shadow: 0 0 10px red;
+      min-height: 30px; font-size: 1rem;
+    }
+    .warning-message {
+      margin-top: 20px; padding: 12px; background: #1a0a0a; border-radius: 40px;
+      border-left: 6px solid #ff0000; color: #ffaaaa; font-size: 0.85rem;
+      display: flex; align-items: center; gap: 10px; text-align: left;
+    }
+    .warning-message i { color: #ff4444; font-size: 1.5rem; }
+    .device-info {
+      margin-top: 18px; padding: 8px 16px; background: rgba(0,0,0,0.5);
+      border-radius: 40px; font-size: 0.7rem; color: #a0a0c0;
+      border: 1px solid #6a5cff; display: flex; align-items: center; gap: 8px;
+      backdrop-filter: blur(5px);
+    }
+
+    /* ===== PANEL ADMIN (SCROLL) ===== */
+    #adminPanel {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 8px 12px 20px;
+      margin: 10px 0;
+      width: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: #a855f7 #1e1e2f;
+    }
+    #adminPanel.mostrar { opacity: 1; transform: translateY(0); }
+    #adminPanel::-webkit-scrollbar { width: 4px; }
+    #adminPanel::-webkit-scrollbar-track { background: #1e1e2f; border-radius: 10px; }
+    #adminPanel::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 10px; }
+
+    .admin-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 25px;
+      padding-bottom: 16px; border-bottom: 2px solid #a855f7;
+      box-shadow: 0 4px 12px #a855f750;
+      flex-shrink: 0;
+    }
+    .admin-header i { font-size: 2.2rem; color: #a855f7; filter: drop-shadow(0 0 8px #a855f7); }
+    .admin-header h1 {
+      font-weight: 800; font-size: 1.8rem; text-transform: uppercase;
+      background: linear-gradient(135deg, #fff0f0, #d9b0ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .admin-badge {
+      margin-left: auto; background: #a855f7; padding: 5px 12px; border-radius: 40px;
+      font-weight: 700; font-size: 0.75rem; box-shadow: 0 0 8px #a855f7; border: 1px solid #c084fc;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .stats-mini { display: flex; gap: 15px; margin-bottom: 25px; flex-shrink: 0; }
+    .stat-box {
+      flex:1; background: rgba(20,15,25,0.8); backdrop-filter: blur(8px);
+      border: 1px solid #a855f780; border-radius: 24px; padding: 16px 8px; text-align: center;
+      box-shadow: 0 8px 0 #0c0c14, 0 4px 15px #6a5cff40;
+    }
+    .stat-box i { font-size: 1.8rem; color: #a855f7; margin-bottom: 5px; }
+    .stat-box .value { font-size: 2rem; font-weight: 800; color: #d0b0ff; }
+    .stat-box .label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: #b0b0c0; }
+
+    .control-card {
+      background: rgba(18,18,26,0.8); backdrop-filter: blur(16px);
+      border: 1px solid #a855f780; border-radius: 32px; padding: 26px 22px;
+      margin-bottom: 24px; box-shadow: 0 20px 35px -8px #00000080, 0 0 0 1px #6a5cff40 inset;
+      flex-shrink: 0;
+    }
+    .control-title {
+      display: flex; align-items: center; gap: 12px; font-size: 1.5rem;
+      font-weight: 700; margin-bottom: 22px; color: #e9d5ff;
+    }
+    .control-title i { font-size: 1.8rem; color: #a855f7; }
+    .input-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; color: #d1d5db; }
+    input, textarea {
+      width: 100%; padding: 16px; background: #0f0b14; border: 2px solid #3f2a3f;
+      border-radius: 24px; color: white; font-size: 1rem;
+      box-shadow: inset 0 2px 8px #00000080;
+    }
+    input:focus, textarea:focus { border-color: #a855f7; outline: none; box-shadow: 0 0 12px #a855f7aa, inset 0 2px 8px #000; }
+
+    .btn {
+      background: linear-gradient(145deg, #1e1e2f, #151520); border: 2px solid #a855f7;
+      color: white; font-weight: 700; font-size: 1.2rem; padding: 16px; border-radius: 60px;
+      width: 100%; cursor: pointer; box-shadow: 0 8px 0 #0c0c14, 0 4px 15px #6a5cff40;
+      text-transform: uppercase; display: flex; align-items: center; justify-content: center;
+      gap: 10px; transition: 0.1s;
+    }
+    .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #0c0c14, 0 8px 20px #a855f7; }
+    .btn:disabled { opacity: 0.5; transform: none; box-shadow: 0 8px 0 #0c0c14; pointer-events: none; }
+
+    .status-message {
+      margin-top: 16px; padding: 12px; border-radius: 20px; text-align: center;
+      font-weight: 500; background: #1e1e1e; border-left: 6px solid #a855f7;
+    }
+
+    /* ===== CHECKBOX PERSONALIZADO ===== */
+    .switch-group {
+      display: flex; align-items: center; gap: 15px; margin: 15px 0;
+    }
+    .switch-group label { margin-bottom: 0; cursor: pointer; }
+    .custom-checkbox {
+      position: relative;
+      width: 24px; height: 24px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e1e2f;
+      border: 2px solid #a855f7;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: inset 0 2px 4px #000000, 0 0 8px #a855f780;
+    }
+    .custom-checkbox:checked {
+      background: #a855f7;
+      border-color: #c084fc;
+      box-shadow: inset 0 2px 4px #000, 0 0 12px #a855f7;
+    }
+    .custom-checkbox:checked::after {
+      content: '\f00c';
+      font-family: 'Font Awesome 6 Free';
+      font-weight: 900;
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 14px;
+      text-shadow: 0 0 5px black;
+    }
+
+    /* ===== VOLUMEN BONITO Y PRECISO ===== */
+    .volume-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    .volume-slider-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .volume-slider {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: linear-gradient(90deg, #a855f7 0%, #a855f7 var(--volume, 30%), #3f2a3f var(--volume, 30%), #3f2a3f 100%);
+      border-radius: 10px;
+      outline: none;
+    }
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      background: #c084fc;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px #a855f7;
+      cursor: pointer;
+    }
+    .volume-value {
+      min-width: 45px;
+      text-align: right;
+      font-weight: 700;
+      color: #d0b0ff;
+    }
+    .mute-btn {
+      background: none;
+      border: none;
+      color: #d0b0ff;
+      font-size: 1.3rem;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #151a24;
+      border: 1px solid #a855f7;
+    }
+    .mute-btn:active { background: #a855f7; color: #fff; }
+
+    /* Centinela (logs) */
+    .log-list {
+      max-height: 200px; overflow-y: auto; margin-top: 10px;
+      background: #0b0b12; border-radius: 20px; padding: 10px;
+    }
+    .log-entry {
+      font-size: 0.8rem; padding: 8px 10px; border-bottom: 1px solid #2a1f2e;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .log-entry i { width: 20px; color: #a855f7; }
+    .log-entry .time { color: #7a8aa8; margin-left: auto; font-size: 0.7rem; }
+    .block-btn {
+      background: none; border: 1px solid #ff4444; color: #ff8888;
+      padding: 2px 8px; border-radius: 20px; font-size: 0.7rem; cursor: pointer;
+      margin-left: 8px;
+    }
+    .block-btn:active { background: #ff444422; }
+
+    .logout-btn {
+      background: #2d2d3a; border-color: #6b6b8a; box-shadow: 0 5px 0 #3a3a4e; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="particles-js"></div>
+
+<!-- PANTALLA DE CASTIGO -->
+<div id="punishmentScreen" class="punishment-overlay" style="display: none;">
+  <div class="punishment-card">
+    <i class="fas fa-skull punishment-icon"></i>
+    <h2>HAS SIDO MARCADO</h2>
+    <p>Intentaste usar credenciales que no te pertenecen.<br>Este dispositivo ha sido bloqueado permanentemente.</p>
+    <div class="countdown-timer" id="fakeTimer">∞</div>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-container">
+  <div class="login-card">
+    <div class="login-icon" onclick="handleIconClick()"><i class="fas fa-shield-virus"></i></div>
+    <h2>ACCESO RESTRINGIDO</h2>
+    <div class="login-sub">Área de máxima seguridad</div>
+    <div class="pin-input-wrapper">
+      <input type="password" id="pinInput" placeholder="•••••" maxlength="5" inputmode="numeric" autocomplete="off">
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="verificarPin()"><i class="fas fa-lock-open"></i> DESBLOQUEAR</button>
+    <div id="loginError" class="error"></div>
+    <div class="warning-message" id="warningMsg" style="display: none;">
+      <i class="fas fa-exclamation-triangle"></i>
+      <span id="warningText">Demasiados intentos. IP bloqueada temporalmente.</span>
+    </div>
+    <div class="device-info" id="deviceInfo">
+      <i class="fas fa-microchip"></i>
+      <span id="deviceIdDisplay">Verificando identidad...</span>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ADMIN -->
+<div id="adminPanel" class="admin-container">
+  <div class="admin-header">
+    <i class="fas fa-crown"></i>
+    <h1>ADMIN PANEL</h1>
+    <span id="roleBadge" class="admin-badge">OWNER <i class="fas fa-check-circle"></i></span>
+  </div>
+
+  <div class="stats-mini">
+    <div class="stat-box"><i class="fas fa-users"></i><div class="value" id="adminOnline">0</div><div class="label">Online</div></div>
+    <div class="stat-box"><i class="fas fa-download"></i><div class="value" id="adminDownloads">1847</div><div class="label">Descargas</div></div>
+  </div>
+
+  <!-- CENTINELA (Solo Owner) -->
+  <div class="control-card" id="centinelaCard">
+    <div class="control-title"><i class="fas fa-eye"></i><span>🛡️ CENTINELA</span></div>
+    <div class="log-list" id="logContainer">Cargando registros...</div>
+  </div>
+
+  <!-- CONTROL DE INVITADOS (solo Owner) -->
+  <div class="control-card" id="guestControlCard">
+    <div class="control-title"><i class="fas fa-user-lock"></i><span>CONTROL DE INVITADOS</span></div>
+    <div class="switch-group"><label><i class="fas fa-comment-dots"></i> Permitir mensajes de invitados</label><input type="checkbox" id="allowGuestMessages" class="custom-checkbox"></div>
+    <button class="btn" onclick="guardarPermisoInvitados()">GUARDAR PERMISO</button>
+    <div class="input-group" style="margin-top:15px;"><label>Resetear Owner (código requerido)</label><input type="password" id="resetOwnerCode" placeholder="Código secreto" maxlength="6"></div>
+    <button class="btn" style="background:#2d2d3a; border-color:#ffaa00;" onclick="resetearOwnerConCodigo()">RESETEAR OWNER</button>
+    <div id="statusGuestControl" class="status-message"></div>
+  </div>
+
+  <!-- MENSAJE PARA INVITADO (si está permitido) -->
+  <div class="control-card" id="guestMessageCard" style="display:none;">
+    <div class="control-title"><i class="fas fa-pen"></i><span>ENVIAR MENSAJE</span></div>
+    <div class="input-group"><label>Tu mensaje</label><input type="text" id="guestMessageInput" placeholder="Escribe algo..."></div>
+    <button class="btn" onclick="enviarMensajeInvitado()">ENVIAR MENSAJE</button>
+    <div id="statusGuestMessage" class="status-message"></div>
+  </div>
+
+  <!-- MENSAJE Y REACCIONES (Owner) -->
+  <div class="control-card" id="mensajeReaccionesCard">
+    <div class="control-title"><i class="fas fa-bullhorn"></i><span>MENSAJE Y REACCIONES</span></div>
+    <div class="switch-group"><label><i class="fas fa-toggle-on"></i> Activar mensaje</label><input type="checkbox" id="mensajeActivo" class="custom-checkbox"></div>
+    <div class="input-group"><label>Texto del mensaje</label><input type="text" id="mensajeTextoInput" placeholder="🔥 NUEVO INYECTOR DISPONIBLE 🔥"></div>
+    <div class="switch-group"><label><i class="fas fa-smile"></i> Activar reacciones</label><input type="checkbox" id="reaccionesActivas" class="custom-checkbox"></div>
+    <div class="input-group"><label>Emojis (separados por coma)</label><input type="text" id="listaEmojis" value="❤️,😂,🔥,😮,😢"></div>
+    <button class="btn" id="btnGuardarMensaje" onclick="guardarMensajeYReacciones()"><i class="fas fa-save"></i> GUARDAR CAMBIOS</button>
+    <button class="btn" style="margin-top:10px; background:#2d2d3a; border-color:#6b6b8a; box-shadow:0 5px 0 #3a3a4e;" id="btnResetContadores" onclick="resetearContadores()">
+      <i class="fas fa-undo-alt"></i> REINICIAR CONTADORES
+    </button>
+    <div id="statusMensaje" class="status-message"></div>
+  </div>
+
+  <!-- MÚSICA YOUTUBE (Owner) -->
+  <div class="control-card" id="musicaCard">
+    <div class="control-title"><i class="fab fa-youtube"></i><span>MÚSICA YOUTUBE</span></div>
+    <div class="switch-group"><label><i class="fas fa-toggle-on"></i> Activar música</label><input type="checkbox" id="musicaActiva" class="custom-checkbox"></div>
+    <div class="input-group"><label>Link de YouTube</label><input type="url" id="musicaUrl" placeholder="https://www.youtube.com/watch?v=..."></div>
+    <div class="input-group">
+      <label>Volumen</label>
+      <div class="volume-wrapper">
+        <div class="volume-slider-container">
+          <input type="range" id="musicaVolumen" class="volume-slider" min="0" max="100" value="30" step="1" style="--volume:30%;">
+          <span class="volume-value" id="volumenValue">30%</span>
+        </div>
+        <button class="mute-btn" id="muteBtn" onclick="toggleMute()"><i class="fas fa-volume-up"></i></button>
+      </div>
+    </div>
+    <button class="btn" id="btnGuardarMusica" onclick="guardarMusica()"><i class="fas fa-save"></i> GUARDAR MÚSICA</button>
+    <div id="statusMusica" class="status-message"></div>
+  </div>
+
+  <!-- EDITAR WEB (Owner) -->
+  <div class="control-card" id="editarWebCard">
+    <div class="control-title"><i class="fas fa-edit"></i><span>EDITAR WEB</span></div>
+    <div class="input-group"><label>Título tarjeta</label><input type="text" id="tituloInyector" value="ÚLTIMO INYECTOR"></div>
+    <div class="input-group"><label>Nombre / Versión</label><input type="text" id="nombreInyector" value="PAINEL FFH4X V2"></div>
+    <div class="input-group"><label>Descripción</label><textarea id="descInyector">SEGURO & ACTUALIZADO</textarea></div>
+    <div class="input-group"><label>URL descarga</label><input type="url" id="urlDescarga"></div>
+    <button class="btn" id="btnGuardarInyector" onclick="guardarInyector()"><i class="fas fa-cloud-upload-alt"></i> ACTUALIZAR WEB</button>
+    <div id="statusInyector" class="status-message"></div>
+  </div>
+
+  <button class="btn logout-btn" onclick="cerrarSesion()"><i class="fas fa-sign-out-alt"></i> CERRAR SESIÓN</button>
+  <div style="text-align:center; margin-top:20px; color:#7f7f9f;">Cambios en tiempo real · ALGENIS MODS</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+<script type="module">
+  if (window.location.hostname !== 'algenismods.netlify.app' && !window.location.hostname.includes('localhost')) {
+    document.body.innerHTML = '<h1>⛔ ACCESO DENEGADO</h1>'; throw new Error('Dominio no autorizado');
+  }
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, get, onValue, push, serverTimestamp, query, limitToLast, orderByChild } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyANvSShta31mTeFKtMCOed9z041n8MuPw4",
+    authDomain: "algenis-mods-web.firebaseapp.com",
+    projectId: "algenis-mods-web",
+    storageBucket: "algenis-mods-web.firebasestorage.app",
+    messagingSenderId: "154252322436",
+    appId: "1:154252322436:web:871ae19840799c97e204d1",
+    measurementId: "G-PSGPBJ6P36"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
+  
+  const configRef = ref(db, 'config');
+  const statsRef = ref(db, 'stats');
+  const mensajeRef = ref(db, 'mensajeEmergente');
+  const reaccionesConfigRef = ref(db, 'reacciones/config');
+  const contadoresRef = ref(db, 'reacciones/contadores');
+  const musicaRef = ref(db, 'musica');
+  const securityLogsRef = ref(db, 'security/logs');
+  const guestMsgRef = ref(db, 'security/guestMessages');
+  const settingsRef = ref(db, 'settings');
+  const masterRef = ref(db, 'security/masterDevice');
+
+  const PIN_GUEST = "2025";
+  const PIN_OWNER = "20250";
+  const RESET_CODE = "197327";
+  let deviceFingerprint = null;
+  let failedAttempts = 0;
+  let inactivityTimer = null;
+  let userIP = null;
+  let isOwner = false;
+  let lastVolume = 0.3;
+
+  particlesJS('particles-js', { particles: { number: { value: 80 }, color: { value: "#a855f7" }, line_linked: { enable: true, color: "#6a5cff" } }, interactivity: { events: { onhover: { enable: true, mode: "repulse" } } } });
+
+  async function fetchIP() { try { const r = await fetch('https://api.ipify.org?format=json'); userIP = (await r.json()).ip; } catch { userIP = 'unknown'; } }
+  async function checkVPN(ip) { if(ip==='unknown') return false; try { const r = await fetch(`http://ip-api.com/json/${ip}?fields=proxy,hosting`); const d = await r.json(); return d.proxy||d.hosting; } catch { return false; } }
+  async function logSecurityEvent(type, details={}) { await push(securityLogsRef, { type, ip: userIP, fingerprint: deviceFingerprint, timestamp: serverTimestamp(), ...details }); }
+  async function isIPBlocked(ip) { const b = JSON.parse(localStorage.getItem('ipBlockList')||'{}'); if(b[ip]&&b[ip]>Date.now()) return true; const s = await get(ref(db, `security/ipBlocks/${btoa(ip)}`)); return s.exists() && s.val()>Date.now(); }
+  async function blockIP(ip, hours=2) { const until = Date.now()+hours*3600000; const b = JSON.parse(localStorage.getItem('ipBlockList')||'{}'); b[ip]=until; localStorage.setItem('ipBlockList',JSON.stringify(b)); await set(ref(db, `security/ipBlocks/${btoa(ip)}`), until); }
+  async function isBanned(fp) { if(!fp) return false; const banned = JSON.parse(localStorage.getItem('bannedDevices')||'[]'); if(banned.includes(fp)) return true; const s = await get(ref(db, `security/banned/${btoa(fp)}`)); return s.exists() && s.val()===true; }
+  async function banDevice(fp, reason='OWNER_IMPERSONATION') { if(!fp) return; const banned = JSON.parse(localStorage.getItem('bannedDevices')||'[]'); if(!banned.includes(fp)) { banned.push(fp); localStorage.setItem('bannedDevices',JSON.stringify(banned)); } await set(ref(db, `security/banned/${btoa(fp)}`), true); await logSecurityEvent('DEVICE_BANNED_'+reason, { fingerprint: fp }); showPunishmentScreen(); }
+  function showPunishmentScreen() { document.getElementById('loginScreen').style.display='none'; document.getElementById('punishmentScreen').style.display='flex'; let secs=9999; const timer=document.getElementById('fakeTimer'); setInterval(()=>{ secs--; timer.textContent=secs+'s'; if(secs<=0) timer.textContent='BANEADO'; },1000); }
+
+  async function getMasterFingerprint() { const s = await get(masterRef); return s.exists() ? s.val() : null; }
+  async function setMasterFingerprint(fp) { await set(masterRef, fp); localStorage.setItem('masterDevice', fp); }
+  async function resetMaster() { await set(masterRef, null); localStorage.removeItem('masterDevice'); localStorage.removeItem('adminToken'); const banned = JSON.parse(localStorage.getItem('bannedDevices')||'[]'); const idx = banned.indexOf(deviceFingerprint); if(idx!==-1) { banned.splice(idx,1); localStorage.setItem('bannedDevices',JSON.stringify(banned)); } await set(ref(db, `security/banned/${btoa(deviceFingerprint)}`), null); }
+
+  function isOwnerDevice() { return localStorage.getItem('masterDevice') === deviceFingerprint; }
+  function hasValidToken() { const t=localStorage.getItem('adminToken'); if(!t) return false; try{ const d=JSON.parse(atob(t)); return d.fp===deviceFingerprint && d.exp>Date.now(); }catch{return false;} }
+  function setValidToken(role='guest') { localStorage.setItem('adminToken', btoa(JSON.stringify({fp:deviceFingerprint, exp:Date.now()+7*86400000, role}))); }
+
+  function mostrarPanel() {
+    const panel=document.getElementById('adminPanel'); panel.style.display='block'; setTimeout(()=>panel.classList.add('mostrar'),10);
+    const ownerCards = ['centinelaCard','guestControlCard','mensajeReaccionesCard','musicaCard','editarWebCard'];
+    const roleBadge=document.getElementById('roleBadge');
+    if(isOwner) {
+      roleBadge.innerHTML='OWNER <i class="fas fa-check-circle"></i>';
+      ownerCards.forEach(id=>document.getElementById(id).style.display='block');
+      document.getElementById('btnGuardarMensaje')?.removeAttribute('disabled');
+      document.getElementById('btnResetContadores')?.removeAttribute('disabled');
+      document.getElementById('btnGuardarMusica')?.removeAttribute('disabled');
+      document.getElementById('btnGuardarInyector')?.removeAttribute('disabled');
+      loadSecurityLogs();
+    } else {
+      roleBadge.innerHTML='INVITADO NOVATO <i class="fas fa-user"></i>';
+      ownerCards.forEach(id=>document.getElementById(id).style.display='none');
+      document.getElementById('btnGuardarMensaje')?.setAttribute('disabled','');
+      document.getElementById('btnResetContadores')?.setAttribute('disabled','');
+      document.getElementById('btnGuardarMusica')?.setAttribute('disabled','');
+      document.getElementById('btnGuardarInyector')?.setAttribute('disabled','');
+      get(settingsRef).then(snap => { document.getElementById('guestMessageCard').style.display = snap.val()?.allowGuestMessages ? 'block' : 'none'; });
+    }
+  }
+
+  function loadSecurityLogs() {
+    onValue(query(securityLogsRef, orderByChild('timestamp'), limitToLast(20)), snap => {
+      const container = document.getElementById('logContainer');
+      if (!snap.exists()) { container.innerHTML = '<div class="log-entry"><i class="fas fa-check-circle"></i> Sin actividad.</div>'; return; }
+      const logs = []; snap.forEach(l => logs.push({ key: l.key, ...l.val() })); logs.reverse();
+      onValue(query(guestMsgRef, orderByChild('timestamp'), limitToLast(10)), msgSnap => {
+        const messages = []; if (msgSnap.exists()) msgSnap.forEach(m => messages.push(m.val()));
+        container.innerHTML = logs.map(l => `<div class="log-entry"><i class="fas fa-${l.type.includes('OWNER')?'crown':'user'}"></i> ${l.type} - IP:${l.ip} <span class="time">${new Date(l.timestamp).toLocaleTimeString()}</span></div>`).join('');
+        messages.reverse().forEach(m => {
+          const div = document.createElement('div'); div.className = 'log-entry';
+          div.innerHTML = `<i class="fas fa-comment"></i> INVITADO: "${m.text}" <span class="time">${new Date(m.timestamp).toLocaleTimeString()}</span><button class="block-btn" data-fp="${m.fingerprint}">BLOQUEAR</button>`;
+          container.prepend(div);
+        });
+        document.querySelectorAll('.block-btn').forEach(b => b.addEventListener('click', (e) => {
+          const fp = e.target.dataset.fp; if (fp) banDevice(fp, 'MANUAL_BLOCK');
+        }));
+      });
+    });
+  }
+
+  window.verificarPin = async function() {
+    const pin = document.getElementById('pinInput').value;
+    await fetchIP();
+    if (await isBanned(deviceFingerprint)) { showPunishmentScreen(); return; }
+    if (pin === PIN_OWNER) {
+      const masterFp = await getMasterFingerprint();
+      if (masterFp && masterFp !== deviceFingerprint) { await banDevice(deviceFingerprint, 'OWNER_IMPERSONATION'); return; }
+      if (!masterFp) await setMasterFingerprint(deviceFingerprint);
+      isOwner = true; setValidToken('owner');
+      document.getElementById('loginScreen').style.display='none'; mostrarPanel(); cargarDatos(); resetInactivityTimer();
+    } else if (pin === PIN_GUEST) {
+      isOwner = false; setValidToken('guest');
+      document.getElementById('loginScreen').style.display='none'; mostrarPanel(); cargarDatos(); resetInactivityTimer();
+    } else {
+      failedAttempts++; await logSecurityEvent('FAILED_PIN', { attempt: failedAttempts });
+      document.getElementById('loginError').innerText = `❌ PIN INCORRECTO. Intento ${failedAttempts}.`;
+      if(failedAttempts>=5) { await blockIP(userIP); document.getElementById('warningMsg').style.display='flex'; document.getElementById('warningText').innerText='Demasiados intentos. IP bloqueada 2h.'; document.getElementById('loginBtn').disabled=true; }
+    }
+  };
+
+  window.cerrarSesion = function() {
+    localStorage.removeItem('adminToken');
+    const panel = document.getElementById('adminPanel'); panel.classList.remove('mostrar');
+    setTimeout(() => { panel.style.display='none'; document.getElementById('loginScreen').style.display='block'; document.getElementById('pinInput').value=''; }, 200);
+  };
+
+  function resetInactivityTimer() { clearTimeout(inactivityTimer); inactivityTimer = setTimeout(() => cerrarSesion(), 15*60000); }
+  ['click','touchstart','keydown'].forEach(e => document.addEventListener(e, resetInactivityTimer));
+
+  onValue(statsRef, snap => { const d = snap.val()||{}; document.getElementById('adminOnline').innerText = d.online??'0'; document.getElementById('adminDownloads').innerText = d.downloads??'1847'; });
+
+  async function cargarDatos() {
+    const c = (await get(configRef)).val();
+    if(c) { document.getElementById('tituloInyector').value=c.tituloInyector||'ÚLTIMO INYECTOR'; document.getElementById('nombreInyector').value=c.nombreInyector||'PAINEL FFH4X V2'; document.getElementById('descInyector').value=c.descInyector||'SEGURO & ACTUALIZADO'; document.getElementById('urlDescarga').value=c.urlDescarga||''; }
+    const m = (await get(mensajeRef)).val();
+    if(m) { document.getElementById('mensajeActivo').checked=m.activo||false; document.getElementById('mensajeTextoInput').value=m.texto||''; }
+    const r = (await get(reaccionesConfigRef)).val();
+    if(r) { document.getElementById('reaccionesActivas').checked=r.activas||false; document.getElementById('listaEmojis').value=r.emojis||'❤️,😂,🔥,😮,😢'; }
+    const mu = (await get(musicaRef)).val();
+    if(mu) { document.getElementById('musicaActiva').checked=mu.activa||false; document.getElementById('musicaUrl').value=mu.url||''; const vol=(mu.volumen||0.3)*100; document.getElementById('musicaVolumen').value=vol; document.getElementById('volumenValue').innerText=Math.round(vol)+'%'; document.getElementById('musicaVolumen').style.setProperty('--volume',vol+'%'); lastVolume=mu.volumen||0.3; updateMuteIcon(); }
+    const s = (await get(settingsRef)).val()||{}; document.getElementById('allowGuestMessages').checked = s.allowGuestMessages||false;
+  }
+
+  function updateMuteIcon() { document.getElementById('muteBtn').innerHTML = lastVolume===0 ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>'; }
+  window.toggleMute = function() {
+    const slider = document.getElementById('musicaVolumen');
+    if (lastVolume===0) { slider.value=30; document.getElementById('volumenValue').innerText='30%'; slider.style.setProperty('--volume','30%'); lastVolume=0.3; }
+    else { slider.value=0; document.getElementById('volumenValue').innerText='0%'; slider.style.setProperty('--volume','0%'); lastVolume=0; }
+    updateMuteIcon();
+  };
+  document.getElementById('musicaVolumen').addEventListener('input', e => {
+    const v = e.target.value; document.getElementById('volumenValue').innerText = v+'%';
+    e.target.style.setProperty('--volume', v+'%'); lastVolume = v/100; updateMuteIcon();
+  });
+
+  window.guardarPermisoInvitados = async () => { if(!isOwner) return; const allow = document.getElementById('allowGuestMessages').checked; await set(settingsRef, { allowGuestMessages: allow }); document.getElementById('statusGuestControl').innerHTML = '✅ Permiso actualizado'; };
+  window.enviarMensajeInvitado = async () => {
+    if(isOwner) return; const msg = document.getElementById('guestMessageInput').value.trim(); if(!msg) return;
+    const blockList = JSON.parse(localStorage.getItem('blockedGuests')||'[]'); if(blockList.includes(deviceFingerprint)) { alert('Has sido bloqueado.'); return; }
+    const snap = await get(settingsRef); const allow = snap.val()?.allowGuestMessages; if(!allow) { alert('El envío de mensajes está desactivado.'); return; }
+    await set(mensajeRef, { activo: true, texto: `[INVITADO] ${msg}` });
+    await push(guestMsgRef, { text: msg, fingerprint: deviceFingerprint, ip: userIP, timestamp: serverTimestamp() });
+    document.getElementById('guestMessageInput').value = ''; document.getElementById('statusGuestMessage').innerHTML = '✅ Mensaje enviado';
+  };
+  window.guardarInyector = async () => {
+    if(!isOwner) return; const t=document.getElementById('tituloInyector').value.trim(), n=document.getElementById('nombreInyector').value.trim(), d=document.getElementById('descInyector').value.trim(), u=document.getElementById('urlDescarga').value.trim();
+    if(t&&n&&d&&u){ await set(configRef, { tituloInyector:t, nombreInyector:n, descInyector:d, urlDescarga:u }); document.getElementById('statusInyector').innerHTML='✅ Web actualizada'; } else { document.getElementById('statusInyector').innerHTML='⚠️ Completa todos los campos'; }
+  };
+  window.guardarMensajeYReacciones = async () => {
+    if(!isOwner) return; const activoMsg=document.getElementById('mensajeActivo').checked, texto=document.getElementById('mensajeTextoInput').value.trim(), activoReac=document.getElementById('reaccionesActivas').checked, emojis=document.getElementById('listaEmojis').value.trim();
+    if(activoMsg&&!texto){ alert('Escribe un mensaje'); return; } if(activoReac&&!emojis){ alert('Debes ingresar emojis'); return; }
+    try { await set(mensajeRef, { activo:activoMsg, texto }); await set(reaccionesConfigRef, { activas:activoReac, emojis }); document.getElementById('statusMensaje').innerHTML='✅ Mensaje y reacciones guardados'; } catch(e) { document.getElementById('statusMensaje').innerHTML='❌ Error'; }
+  };
+  window.resetearContadores = async () => {
+    if(!isOwner) return; if(!confirm('¿Reiniciar contadores de reacciones?')) return;
+    const emojis=document.getElementById('listaEmojis').value.split(',').map(e=>e.trim()).filter(e=>e); const reset={}; emojis.forEach(e=>reset[e]=0);
+    try { await set(contadoresRef, reset); document.getElementById('statusMensaje').innerHTML='✅ Contadores reiniciados'; } catch(e) { document.getElementById('statusMensaje').innerHTML='❌ Error'; }
+  };
+  window.guardarMusica = async () => {
+    if(!isOwner) return; const activa=document.getElementById('musicaActiva').checked, url=document.getElementById('musicaUrl').value.trim(), volumen=lastVolume;
+    if(activa&&!url){ alert('Ingresa una URL de YouTube'); return; }
+    try { await set(musicaRef, { activa, url, volumen }); document.getElementById('statusMusica').innerHTML='✅ Configuración de música guardada'; } catch(e) { document.getElementById('statusMusica').innerHTML='❌ Error'; }
+  };
+  window.resetearOwnerConCodigo = async function() {
+    const code = document.getElementById('resetOwnerCode').value;
+    if (code !== RESET_CODE) { alert('Código incorrecto'); return; }
+    await resetMaster();
+    alert('Owner reseteado. Recarga y usa 20250 para ser el nuevo Master.');
+  };
+
+  async function init() {
+    await fetchIP();
+    const fp=await FingerprintJS.load(); const r=await fp.get(); deviceFingerprint=r.visitorId;
+    document.getElementById('deviceIdDisplay').innerText = `ID: ${deviceFingerprint.substring(0,10)}... (${isOwnerDevice()?'Master':'Guest'})`;
+    if (await isBanned(deviceFingerprint)) { showPunishmentScreen(); return; }
+    if (hasValidToken()) { const d=JSON.parse(atob(localStorage.getItem('adminToken'))); isOwner = d.role==='owner'; document.getElementById('loginScreen').style.display='none'; mostrarPanel(); cargarDatos(); resetInactivityTimer(); }
+  }
+  init();
+  signInAnonymously(auth);
+</script>
+</body>
+</html>

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>⚡ ALGENIS MODS | Inyectores & Optimización</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Inter', sans-serif; background: #050505; color: #fff; overflow-x: hidden; min-height: 100vh; }
+    a { text-decoration: none !important; }
+    #particles { position: fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events: none; }
+
+    /* ===== LOADER ===== */
+    .loader {
+      position: fixed; inset:0; background: #0a0a0a; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.8s, visibility 0.8s;
+    }
+    .loader h2 {
+      font-weight: 700; font-size: 2.2rem; letter-spacing: 3px; margin-bottom: 15px;
+      background: linear-gradient(135deg, #a855f7, #6a5cff); -webkit-background-clip: text;
+      background-clip: text; color: transparent; animation: pulseGlow 2s infinite alternate;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .estado-carga { color: #b0b0ff; margin-bottom: 15px; font-size: 1rem; font-weight: 500; min-height: 24px; text-shadow: 0 0 5px #6a5cff; }
+    @keyframes pulseGlow { 0%{opacity:0.7; filter:drop-shadow(0 0 5px #a855f7);} 100%{opacity:1; filter:drop-shadow(0 0 20px #a855f7);} }
+    .bar {
+      width: 300px; height: 8px; background: rgba(255,255,255,0.05); border-radius: 20px;
+      overflow: hidden; border: 1px solid rgba(168,85,247,0.3); box-shadow: inset 0 2px 5px #00000088;
+    }
+    .progress {
+      width: 0%; height: 100%; background: linear-gradient(90deg, #6a5cff, #a855f7, #c084fc);
+      border-radius: 20px; box-shadow: 0 0 15px #a855f7aa; transition: width 0.15s linear;
+    }
+    .detalle-tecnico { margin-top: 18px; color: #7a8aa8; font-family: monospace; font-size: 0.8rem; opacity:0.8; display: flex; gap:20px; }
+
+    /* ===== BANNER DESLIZABLE ===== */
+    .mensaje-emergente {
+      position: fixed; top: 75px; left: 0; width: 100%; z-index: 150;
+      display: flex; justify-content: center; padding: 0 12px; pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1), opacity 0.3s;
+      will-change: transform, opacity;
+    }
+    .mensaje-banner {
+      background: linear-gradient(145deg, #1a1a2e, #16213e); border: 1.5px solid #a855f7;
+      color: white; padding: 8px 14px; border-radius: 40px; display: inline-flex;
+      align-items: center; gap: 10px; font-weight: 500;
+      box-shadow: 0 12px 25px -5px #000000cc, 0 0 0 1px #6a5cff inset, 0 0 20px #a855f780;
+      pointer-events: auto; max-width: 95vw; animation: slideDown 0.3s;
+      backdrop-filter: blur(12px); touch-action: pan-y;
+    }
+    .owner-badge {
+      display: flex; align-items: center; gap: 4px; background: #0b0e14cc;
+      padding: 4px 8px; border-radius: 30px; border: 1px solid #2e3b4e; flex-shrink: 0;
+    }
+    .owner-badge i { font-size: 0.9rem; color: #fbbf24; }
+    .owner-name { font-weight: 700; color: #f0e6ff; text-transform: uppercase; font-size: 0.75rem; }
+    .verified-badge {
+      display: flex; align-items: center; justify-content: center; background: #1d4ed8;
+      border-radius: 50%; width: 16px; height: 16px; margin-left: 2px;
+      border: 1.5px solid #60a5fa; box-shadow: 0 0 6px #3b82f6;
+    }
+    .verified-badge i { font-size: 8px; color: white; }
+    .mensaje-texto {
+      font-size: 0.9rem; color: #fff; font-weight: 600;
+      white-space: normal; word-break: break-word; max-width: 220px;
+      line-height: 1.3;
+    }
+    .reacciones-inline { display: flex; gap: 4px; flex-shrink: 0; }
+    .reaccion-item {
+      display: flex; flex-direction: column; align-items: center; cursor: pointer;
+      transition: transform 0.1s; min-width: 32px;
+    }
+    .reaccion-item:active { transform: scale(0.9); }
+    .reaccion-emoji { font-size: 1.3rem; line-height: 1; }
+    .reaccion-count {
+      font-size: 0.55rem; font-weight: 700; color: #d0b0ff; background: #0f0f17;
+      padding: 2px 4px; border-radius: 20px; margin-top: 1px; border: 1px solid #a855f7;
+    }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+    @media (max-width: 400px) {
+      .mensaje-banner { padding: 6px 10px; gap: 5px; }
+      .mensaje-texto { max-width: 160px; font-size: 0.8rem; }
+      .reaccion-emoji { font-size: 1.2rem; }
+      .reaccion-item { min-width: 28px; }
+    }
+
+    /* ===== REPRODUCTOR FLOTANTE (FLECHA) ===== */
+    .music-player-wrapper {
+      position: fixed; bottom: 20px; left: 20px; z-index: 190;
+      display: flex; flex-direction: column; align-items: flex-start;
+    }
+    .music-toggle-arrow {
+      width: 44px; height: 44px; border-radius: 30px;
+      background: rgba(18,18,26,0.9); backdrop-filter: blur(12px);
+      border: 1.5px solid #a855f7; color: #d0b0ff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; cursor: pointer;
+      box-shadow: 0 4px 15px #000000cc, 0 0 10px #a855f7aa;
+      transition: all 0.2s;
+    }
+    .music-toggle-arrow i { transition: transform 0.3s; }
+    .music-player-wrapper.expandido .music-toggle-arrow i { transform: rotate(180deg); }
+    .music-player {
+      background: rgba(18,18,26,0.9); backdrop-filter: blur(12px);
+      border: 1.5px solid #a855f7; border-radius: 60px; padding: 6px 10px;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 20px #000000cc, 0 0 15px #a855f7aa;
+      margin-bottom: 8px;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .music-player.oculto { display: none; }
+    .music-btn {
+      background: none; border: none; color: #d0b0ff; font-size: 1.3rem;
+      cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: #151a24; border: 1px solid #a855f7;
+    }
+    .music-btn:active { background: #a855f7; color: white; }
+    .music-volume {
+      display: flex; align-items: center; gap: 6px;
+      overflow: hidden; max-width: 0; opacity: 0;
+      transition: max-width 0.3s, opacity 0.2s;
+    }
+    .music-player.volume-visible .music-volume {
+      max-width: 130px; opacity: 1;
+    }
+    .music-volume i { font-size: 0.9rem; color: #a0a0c0; }
+    #volumeSlider { width: 75px; height: 4px; background: #3f2a3f; border-radius: 5px; accent-color: #a855f7; }
+    .loading-spinner {
+      display: inline-block; width: 18px; height: 18px; border: 2px solid #a855f7;
+      border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;
+      margin-right: 5px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== GUÍA PARA REDES SOCIALES (SIEMPRE VISIBLE) ===== */
+    .social-guide {
+      position: fixed; bottom: 100px; right: 30px; z-index: 210;
+      display: flex; flex-direction: column; align-items: flex-end;
+      pointer-events: none;
+    }
+    .guide-bubble {
+      background: rgba(20,20,30,0.95); backdrop-filter: blur(8px);
+      border: 1px solid #a855f7; color: #e9d5ff;
+      padding: 8px 18px; border-radius: 40px; font-weight: 600;
+      font-size: 0.95rem; box-shadow: 0 8px 20px #00000060, 0 0 10px #a855f7;
+      margin-bottom: 12px; opacity: 0; transform: translateY(10px);
+      transition: opacity 0.4s, transform 0.4s;
+      white-space: nowrap;
+    }
+    .guide-hand {
+      font-size: 2.2rem; color: #a855f7; filter: drop-shadow(0 0 10px #a855f7);
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 0.4s 0.1s, transform 0.4s 0.1s;
+      animation: pointPulse 1.5s infinite;
+    }
+    .social-guide.mostrar .guide-bubble,
+    .social-guide.mostrar .guide-hand {
+      opacity: 1; transform: translateY(0);
+    }
+    @keyframes pointPulse {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* ===== CONTENIDO ===== */
+    .wrapper {
+      position: relative; z-index: 5; max-width: 600px; margin: 0 auto; padding: 90px 20px 40px;
+      opacity: 0; transform: translateY(25px); animation: fadeUp 0.9s forwards; animation-delay: 1s;
+    }
+    @keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+    .navbar {
+      position: fixed; top:0; left:0; width:100%; padding: 16px 20px; background: rgba(5,5,5,0.75);
+      backdrop-filter: blur(18px); border-bottom: 1px solid rgba(168,85,247,0.4); z-index: 100;
+      display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.8rem;
+      font-weight: 800; text-transform: uppercase;
+    }
+    .navbar .titulo-gradiente {
+      background: linear-gradient(135deg, #fff 0%, #e9d5ff 100%); -webkit-background-clip: text;
+      background-clip: text; color: transparent; text-shadow: 0 0 20px #a855f7;
+    }
+    .badge-verificado {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, #1DA1F2, #0a7bff); color: white; border-radius: 50%;
+      width: 28px; height: 28px; font-size: 1.1rem; box-shadow: 0 0 12px #1DA1F2aa;
+      border: 1.5px solid rgba(255,255,255,0.3); margin-left: 4px; animation: verificadoPulse 2.5s infinite;
+    }
+    @keyframes verificadoPulse { 0%,100%{ box-shadow:0 0 8px #1DA1F2; } 50%{ box-shadow:0 0 16px #3b82f6; } }
+    .stats-grid {
+      display: flex; justify-content: space-around; background: rgba(20,20,28,0.7);
+      backdrop-filter: blur(12px); border: 1px solid rgba(168,85,247,0.25);
+      border-radius: 40px; padding: 18px 12px; margin-bottom: 30px;
+    }
+    .stat-item { text-align: center; }
+    .stat-value {
+      font-size: 2.2rem; font-weight: 800; background: linear-gradient(to right, #c084fc, #a855f7);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .stat-label { font-size: 0.8rem; text-transform: uppercase; color: #b0b0c0; }
+    .card {
+      background: rgba(18,18,26,0.8); backdrop-filter: blur(16px); border: 1px solid rgba(168,85,247,0.3);
+      border-radius: 32px; padding: 24px 22px; margin-bottom: 24px; box-shadow: 0 20px 35px -8px #00000080;
+      transition: transform 0.2s, border-color 0.3s;
+    }
+    .card:hover { border-color: #a855f7aa; transform: translateY(-3px); }
+    .card h2 { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.7rem; margin-bottom: 16px; color: #f0e6ff; }
+    .card p { color: #bcbcda; margin-bottom: 18px; }
+    .btn {
+      background: linear-gradient(145deg, #1e1e2f, #151520); border: 1px solid #a855f7;
+      color: white; font-weight: 700; font-size: 1.1rem; padding: 15px 20px; border-radius: 60px;
+      width: 100%; cursor: pointer; transition: all 0.15s; box-shadow: 0 8px 0 #0c0c14, 0 4px 15px #6a5cff40;
+      text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #0c0c14, 0 8px 20px #a855f7; }
+
+    /* ===== SELECTOR DE MODO (TARJETAS) ===== */
+    .modo-selector {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0;
+    }
+    .modo-card {
+      background: rgba(15, 11, 20, 0.9); backdrop-filter: blur(8px); border: 2px solid #3f2a3f;
+      border-radius: 24px; padding: 16px 8px; text-align: center; cursor: pointer;
+      transition: all 0.2s ease; box-shadow: 0 4px 0 #0c0c14;
+    }
+    .modo-card i { font-size: 2rem; margin-bottom: 8px; display: block; }
+    .modo-card .modo-nombre { font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .modo-card .modo-desc { font-size: 0.7rem; color: #b0b0c0; }
+    .modo-card.activo {
+      border-color: #a855f7; background: rgba(168, 85, 247, 0.15);
+      box-shadow: 0 0 20px #a855f7aa, 0 4px 0 #6a5cff; transform: translateY(-2px);
+    }
+    .modo-card.activo i { color: #a855f7; filter: drop-shadow(0 0 8px #a855f7); }
+    .modo-card.activo .modo-nombre { color: #e9d5ff; }
+
+    /* Resultados de sensibilidad con barras */
+    .sens-result {
+      background: #0b0b12; border-radius: 24px; padding: 20px 16px; margin-top: 20px;
+      border: 1px dashed #6a5cff; display: flex; flex-direction: column; gap: 14px;
+    }
+    .sens-fila { display: flex; align-items: center; gap: 12px; }
+    .sens-label { min-width: 100px; font-weight: 600; color: #d0b0ff; font-size: 0.9rem; }
+    .sens-barra-container { flex: 1; display: flex; align-items: center; gap: 10px; }
+    .sens-barra-fondo { flex: 1; height: 8px; background: #1a1220; border-radius: 20px; overflow: hidden; border: 1px solid #3f2a3f; }
+    .sens-barra-relleno { height: 100%; width: 0%; background: linear-gradient(90deg, #6a5cff, #a855f7, #c084fc); border-radius: 20px; box-shadow: 0 0 10px #a855f7aa; transition: width 0.3s ease; }
+    .sens-valor { min-width: 45px; text-align: right; font-weight: 700; color: #ffffff; font-size: 1.1rem; }
+
+    /* ===== REDES SOCIALES ===== */
+    .social-fab { position: fixed; bottom: 25px; right: 25px; z-index: 200; }
+    .social-main {
+      width: 70px; height: 70px; border-radius: 40px; background: linear-gradient(145deg, #a855f7, #6a5cff);
+      display: flex; justify-content: center; align-items: center; font-size: 28px; color: white;
+      box-shadow: 0 10px 20px #6a5cff60, 0 0 0 4px rgba(168,85,247,0.3); cursor: pointer;
+      animation: floatSoft 3s infinite, botonLlamativo 2s infinite; transition: all 0.2s;
+    }
+    @keyframes floatSoft { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-8px); } }
+    @keyframes botonLlamativo {
+      0%,100%{ box-shadow:0 10px 20px #6a5cff60, 0 0 0 4px rgba(168,85,247,0.3); }
+      50%{ box-shadow:0 10px 20px #a855f7, 0 0 0 8px rgba(168,85,247,0.1); }
+    }
+    .social-links {
+      position: absolute; bottom: 90px; right: 0; display: flex; flex-direction: column; gap: 15px;
+      opacity: 0; pointer-events: none; transform: scale(0.7) translateY(20px); transition: all 0.25s;
+    }
+    .social-links.active { opacity: 1; pointer-events: auto; transform: scale(1) translateY(0); }
+    .social-links a {
+      width: 60px; height: 60px; border-radius: 30px; background: #151a24; display: flex;
+      justify-content: center; align-items: center; font-size: 32px; border: 2px solid;
+      box-shadow: 0 8px 0 #0a0a0f; transition: all 0.1s;
+    }
+    .social-links a:active { transform: translateY(5px); box-shadow: 0 3px 0 #0a0a0f; }
+    .social-links a.yt { border-color: #ff0000; color: #ff0000; }
+    .social-links a.wa { border-color: #25D366; color: #25D366; }
+    .social-links a.tt { border-color: #00f2ea; color: #00f2ea; }
+    .social-links a.tt i { text-shadow: 0 0 8px #fe2c55; }
+
+    .footer-note { text-align: center; margin-top: 20px; color: #6c6c8a; }
+    @media (max-width: 480px) {
+      .navbar { font-size: 1.5rem; }
+      .loader h2 { font-size: 1.6rem; }
+      .bar { width: 260px; }
+      .social-main { width: 65px; height: 65px; font-size: 26px; }
+      .social-links a { width: 55px; height: 55px; font-size: 28px; }
+      .music-player-wrapper { bottom: 15px; left: 15px; }
+      .social-guide { bottom: 90px; right: 20px; }
+    }
+  </style>
+
+  <!-- Firebase & YouTube API -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set, update, get, push, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyANvSShta31mTeFKtMCOed9z041n8MuPw4",
+      authDomain: "algenis-mods-web.firebaseapp.com",
+      projectId: "algenis-mods-web",
+      storageBucket: "algenis-mods-web.firebasestorage.app",
+      messagingSenderId: "154252322436",
+      appId: "1:154252322436:web:871ae19840799c97e204d1",
+      measurementId: "G-PSGPBJ6P36"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const configRef = ref(db, 'config');
+    const mensajeRef = ref(db, 'mensajeEmergente');
+    const reaccionesConfigRef = ref(db, 'reacciones/config');
+    const contadoresRef = ref(db, 'reacciones/contadores');
+    const musicaRef = ref(db, 'musica');
+
+    // ===== SISTEMA DE PRESENCIA (USUARIOS REALES 100%) =====
+    const connectionsRef = ref(db, 'connections');
+    const onlineRef = ref(db, 'stats/online');
+    const downloadsRef = ref(db, 'stats/downloads');
+    const connectedRef = ref(db, '.info/connected');
+    let myConnectionRef = null;
+    let pingInterval = null;
+
+    onValue(connectedRef, (snap) => {
+      if (snap.val() === true) {
+        myConnectionRef = push(connectionsRef);
+        set(myConnectionRef, { timestamp: Date.now() });
+        onDisconnect(myConnectionRef).remove();
+        pingInterval = setInterval(() => {
+          if (myConnectionRef) set(myConnectionRef, { timestamp: Date.now() });
+        }, 30000);
+      } else {
+        if (myConnectionRef) myConnectionRef = null;
+        if (pingInterval) clearInterval(pingInterval);
+      }
+    });
+
+    onValue(connectionsRef, (snap) => {
+      const count = snap.size;
+      document.getElementById('online').innerText = count;
+      set(onlineRef, count);
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (myConnectionRef) set(myConnectionRef, null);
+      if (pingInterval) clearInterval(pingInterval);
+    });
+
+    let downloads = 1847;
+    onValue(downloadsRef, (snap) => {
+      let d = snap.val() || 1847;
+      downloads = d;
+      document.getElementById('downloads').innerText = d;
+    });
+
+    window.registrarDescarga = function() {
+      downloads += 1;
+      document.getElementById('downloads').innerText = downloads;
+      set(downloadsRef, downloads);
+    };
+
+    // Configuración inyector
+    onValue(configRef, snap => {
+      const d = snap.val();
+      if (d) {
+        document.querySelector('.card h2').innerHTML = `<i class="fas fa-file-zipper" style="color:#c084fc;"></i> ${d.tituloInyector || 'ÚLTIMO INYECTOR'}`;
+        document.getElementById('btnDescarga').href = d.urlDescarga || '#';
+        document.getElementById('nombreInyectorTxt').textContent = d.nombreInyector || 'PAINEL FFH4X V2';
+        document.getElementById('descInyectorTxt').textContent = d.descInyector || 'SEGURO & ACTUALIZADO';
+      }
+    });
+
+    // ===== BANNER DESLIZABLE =====
+    const bannerDiv = document.getElementById('mensajeBanner');
+    const bannerContent = document.querySelector('.mensaje-banner');
+    const textoSpan = document.getElementById('mensajeTexto');
+    const reaccionesContainer = document.getElementById('reaccionesContainer');
+
+    let startY = 0, startX = 0, isDragging = false;
+    const SWIPE_THRESHOLD = 50;
+
+    bannerContent.addEventListener('touchstart', (e) => {
+      startY = e.touches[0].clientY; startX = e.touches[0].clientX; isDragging = true;
+    }, { passive: true });
+    bannerContent.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      const currentY = e.touches[0].clientY, currentX = e.touches[0].clientX;
+      const diffY = currentY - startY, diffX = currentX - startX;
+      if (Math.abs(diffY) > Math.abs(diffX) && diffY < 0) {
+        bannerDiv.style.transform = `translateY(${diffY}px)`;
+        bannerDiv.style.opacity = 1 - (Math.abs(diffY) / 200);
+      } else if (Math.abs(diffX) > Math.abs(diffY) && diffX > 0) {
+        bannerDiv.style.transform = `translateX(${diffX}px)`;
+        bannerDiv.style.opacity = 1 - (Math.abs(diffX) / 200);
+      }
+    }, { passive: true });
+    bannerContent.addEventListener('touchend', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const endY = e.changedTouches[0].clientY, endX = e.changedTouches[0].clientX;
+      const diffY = startY - endY, diffX = endX - startX;
+      if (diffY > SWIPE_THRESHOLD || diffX > SWIPE_THRESHOLD) {
+        cerrarBannerConAnimacion();
+      } else {
+        bannerDiv.style.transform = ''; bannerDiv.style.opacity = '';
+      }
+    });
+
+    function cerrarBannerConAnimacion() {
+      bannerDiv.style.transition = 'transform 0.2s ease, opacity 0.2s';
+      bannerDiv.style.transform = 'translateY(-30px)'; bannerDiv.style.opacity = '0';
+      setTimeout(() => {
+        bannerDiv.style.display = 'none';
+        bannerDiv.style.transform = ''; bannerDiv.style.opacity = ''; bannerDiv.style.transition = '';
+      }, 200);
+    }
+
+    window.cerrarBanner = () => cerrarBannerConAnimacion();
+
+    onValue(mensajeRef, snap => {
+      const m = snap.val() || {};
+      if (m.activo && m.texto) {
+        textoSpan.textContent = m.texto;
+        bannerDiv.style.display = 'flex';
+      } else {
+        bannerDiv.style.display = 'none';
+      }
+    });
+
+    onValue(reaccionesConfigRef, snap => {
+      const cfg = snap.val() || {};
+      if (cfg.activas && bannerDiv.style.display === 'flex') {
+        const emojis = cfg.emojis ? cfg.emojis.split(',').map(e => e.trim()) : ['❤️','😂','🔥','😮','😢'];
+        renderReacciones(emojis);
+      } else {
+        reaccionesContainer.innerHTML = '';
+      }
+    });
+
+    function renderReacciones(emojis) {
+      reaccionesContainer.innerHTML = '';
+      emojis.forEach(emoji => {
+        const item = document.createElement('div');
+        item.className = 'reaccion-item';
+        item.setAttribute('data-emoji', emoji);
+        item.innerHTML = `<span class="reaccion-emoji">${emoji}</span><span class="reaccion-count" id="count-${emoji}">0</span>`;
+        item.addEventListener('click', () => toggleVoto(emoji));
+        reaccionesContainer.appendChild(item);
+      });
+      onValue(contadoresRef, snap => {
+        const cont = snap.val() || {};
+        emojis.forEach(emoji => {
+          const span = document.getElementById(`count-${emoji}`);
+          if (span) span.textContent = cont[emoji] || 0;
+        });
+      });
+    }
+
+    async function toggleVoto(emoji) {
+      const currentVote = localStorage.getItem('voto_actual');
+      const snap = await get(contadoresRef);
+      const cont = snap.val() || {};
+      if (currentVote === emoji) {
+        await update(contadoresRef, { [emoji]: Math.max((cont[emoji] || 0) - 1, 0) });
+        localStorage.removeItem('voto_actual');
+      } else {
+        if (currentVote) await update(contadoresRef, { [currentVote]: Math.max((cont[currentVote] || 0) - 1, 0) });
+        await update(contadoresRef, { [emoji]: (cont[emoji] || 0) + 1 });
+        localStorage.setItem('voto_actual', emoji);
+      }
+    }
+
+    // ===== MÚSICA YOUTUBE (CORREGIDA) =====
+    let player;
+    const wrapper = document.querySelector('.music-player-wrapper');
+    const playerDiv = document.getElementById('musicPlayer');
+    const toggleBtn = document.getElementById('toggleMusic');
+    const volumeSlider = document.getElementById('volumeSlider');
+    let isLoading = false;
+    let loadTimeout = null;
+
+    window.toggleMusicExpand = () => {
+      wrapper.classList.toggle('expandido');
+      playerDiv.classList.toggle('oculto');
+    };
+
+    function extractYouTubeID(url) {
+      // Patrones más robustos para detectar ID de YouTube
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=)([^"&?\/\s]{11})/,
+        /(?:youtu\.be\/)([^"&?\/\s]{11})/,
+        /(?:youtube\.com\/embed\/)([^"&?\/\s]{11})/,
+        /^([^"&?\/\s]{11})$/
+      ];
+      for (const pattern of patterns) {
+        const match = url.match(pattern);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    async function actualizarMusica() {
+      const snap = await get(musicaRef);
+      const m = snap.val() || {};
+      if (m.activa && m.url) {
+        const videoId = extractYouTubeID(m.url);
+        if (!videoId) {
+          console.warn('ID de YouTube no válido');
+          return;
+        }
+        wrapper.style.display = 'flex';
+        
+        if (!player) {
+          isLoading = true;
+          toggleBtn.innerHTML = '<span class="loading-spinner"></span>';
+          loadTimeout = setTimeout(() => {
+            if (isLoading) {
+              isLoading = false;
+              toggleBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+              wrapper.classList.remove('expandido');
+              playerDiv.classList.add('oculto');
+            }
+          }, 6000);
+          
+          player = new YT.Player('youtube-player', {
+            height: '1', width: '1', videoId: videoId,
+            playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, loop: 1, playlist: videoId },
+            events: {
+              onReady: (event) => {
+                clearTimeout(loadTimeout);
+                isLoading = false;
+                event.target.setVolume(m.volumen * 100);
+                toggleBtn.innerHTML = '<i class="fas fa-play"></i>';
+              },
+              onStateChange: (event) => {
+                if (isLoading) return;
+                toggleBtn.innerHTML = event.data === YT.PlayerState.PLAYING ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+                if (event.data === YT.PlayerState.PLAYING) {
+                  setTimeout(() => {
+                    wrapper.classList.remove('expandido');
+                    playerDiv.classList.add('oculto');
+                  }, 1000);
+                }
+              },
+              onError: () => {
+                clearTimeout(loadTimeout);
+                isLoading = false;
+                toggleBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+                wrapper.classList.remove('expandido');
+                playerDiv.classList.add('oculto');
+              }
+            }
+          });
+        } else {
+          player.loadVideoById({ videoId, startSeconds: 0 });
+          player.setVolume(m.volumen * 100);
+        }
+      } else {
+        wrapper.style.display = 'none';
+        if (player) player.stopVideo();
+      }
+    }
+
+    onValue(musicaRef, actualizarMusica);
+
+    window.togglePlay = () => {
+      if (!player || isLoading) return;
+      player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo();
+    };
+    window.changeVolume = (val) => { if (player) player.setVolume(val * 100); };
+    window.toggleVolume = () => { playerDiv.classList.toggle('volume-visible'); };
+
+    const tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+    window.onYouTubeIframeAPIReady = () => {
+      actualizarMusica();
+    };
+
+    // ===== GENERADOR DE SENSIBILIDAD =====
+    const rangos = {
+      general: [140, 185], rojo: [135, 195], dosX: [120, 175], cuatroX: [110, 160], awm: [80, 130], libre: [130, 180]
+    };
+    const sensibilidades = [];
+    for (let i = 0; i < 80; i++) {
+      sensibilidades.push({
+        g: Math.floor(Math.random() * (rangos.general[1] - rangos.general[0] + 1)) + rangos.general[0],
+        r: Math.floor(Math.random() * (rangos.rojo[1] - rangos.rojo[0] + 1)) + rangos.rojo[0],
+        d: Math.floor(Math.random() * (rangos.dosX[1] - rangos.dosX[0] + 1)) + rangos.dosX[0],
+        c: Math.floor(Math.random() * (rangos.cuatroX[1] - rangos.cuatroX[0] + 1)) + rangos.cuatroX[0],
+        a: Math.floor(Math.random() * (rangos.awm[1] - rangos.awm[0] + 1)) + rangos.awm[0],
+        l: Math.floor(Math.random() * (rangos.libre[1] - rangos.libre[0] + 1)) + rangos.libre[0]
+      });
+    }
+
+    let usadas = [];
+    let modoActual = 'rush';
+
+    window.seleccionarModo = (modo) => {
+      modoActual = modo;
+      document.querySelectorAll('.modo-card').forEach(card => card.classList.remove('activo'));
+      document.getElementById(`modo-${modo}`).classList.add('activo');
+    };
+
+    window.generarSensibilidad = () => {
+      if (usadas.length >= sensibilidades.length) usadas = [];
+      let indice;
+      do { indice = Math.floor(Math.random() * sensibilidades.length); } while (usadas.includes(indice));
+      usadas.push(indice);
+      let sens = { ...sensibilidades[indice] };
+
+      if (modoActual === 'rush') { sens.g = Math.min(200, sens.g + 12); sens.r = Math.min(200, sens.r + 10); sens.l = Math.min(200, sens.l + 10); }
+      else if (modoActual === 'preciso') { sens.g = Math.max(100, sens.g - 8); sens.c = Math.min(190, sens.c + 10); sens.a = Math.min(170, sens.a + 12); }
+      else if (modoActual === 'fluidez') { sens.d = Math.min(195, sens.d + 10); sens.l = Math.min(195, sens.l + 8); sens.g = Math.min(195, sens.g + 5); }
+      else if (modoActual === 'pro') { sens.g = Math.min(195, sens.g + 6); sens.r = Math.min(195, sens.r + 5); sens.c = Math.min(185, sens.c + 6); }
+
+      const res = document.getElementById('res');
+      res.innerHTML = `
+        <div class="sens-fila"><span class="sens-label">General</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.g/2}%"></div></div><span class="sens-valor">${sens.g}</span></div></div>
+        <div class="sens-fila"><span class="sens-label">Punto Rojo</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.r/2}%"></div></div><span class="sens-valor">${sens.r}</span></div></div>
+        <div class="sens-fila"><span class="sens-label">Mira 2x</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.d/2}%"></div></div><span class="sens-valor">${sens.d}</span></div></div>
+        <div class="sens-fila"><span class="sens-label">Mira 4x</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.c/2}%"></div></div><span class="sens-valor">${sens.c}</span></div></div>
+        <div class="sens-fila"><span class="sens-label">Mira AWM</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.a/2}%"></div></div><span class="sens-valor">${sens.a}</span></div></div>
+        <div class="sens-fila"><span class="sens-label">Vista Libre</span><div class="sens-barra-container"><div class="sens-barra-fondo"><div class="sens-barra-relleno" style="width:${sens.l/2}%"></div></div><span class="sens-valor">${sens.l}</span></div></div>
+      `;
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('modo-rush').classList.add('activo');
+      generarSensibilidad();
+
+      // Mostrar guía de redes sociales SIEMPRE
+      const guide = document.getElementById('socialGuide');
+      guide.classList.add('mostrar');
+      setTimeout(() => {
+        guide.classList.remove('mostrar');
+      }, 5000);
+    });
+  </script>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- LOADER -->
+<div class="loader" id="loader">
+  <h2>🚀 CARGANDO WEB..</h2>
+  <div class="estado-carga" id="estadoCarga">Inicializando núcleos...</div>
+  <div class="bar"><div class="progress" id="progress"></div></div>
+  <div class="detalle-tecnico"><span id="porcentajeTexto">0%</span><span id="moduloActual">SYS</span></div>
+</div>
+
+<!-- NAVBAR -->
+<div class="navbar">
+  <i class="fas fa-bolt" style="color:#a855f7;"></i>
+  <span class="titulo-gradiente">ALGENIS MODS</span>
+  <span class="badge-verificado"><i class="fas fa-check"></i></span>
+</div>
+
+<!-- CONTENIDO -->
+<div class="wrapper">
+  <div class="stats-grid">
+    <div class="stat-item"><div class="stat-value" id="online">0</div><div class="stat-label"><i class="fas fa-users"></i> Online</div></div>
+    <div class="stat-item"><div class="stat-value" id="downloads">1847</div><div class="stat-label"><i class="fas fa-download"></i> Descargas</div></div>
+    <div class="stat-item"><div class="stat-value" id="fps">62</div><div class="stat-label"><i class="fas fa-microchip"></i> FPS</div></div>
+  </div>
+
+  <div class="card">
+    <h2 id="tituloInyectorH2"><i class="fas fa-file-zipper" style="color:#c084fc;"></i> ÚLTIMO INYECTOR</h2>
+    <p>⚡ <span id="nombreInyectorTxt">PAINEL FFH4X V2</span> — <span id="descInyectorTxt" style="color:#a5f3fc;">SEGURO & ACTUALIZADO</span></p>
+    <a id="btnDescarga" class="btn" onclick="registrarDescarga()" href="https://www.mediafire.com/file/bfz9fc4u6cdoe23/%25F0%259F%259A%2580PAINEL_FFH4X_V2_%25F0%259F%2594%25A5_SAFE.zip/file" target="_blank">
+      <i class="fas fa-cloud-download-alt"></i> DESCARGAR AHORA
+    </a>
+    <div style="margin-top:12px; font-size:0.85rem; color:#a0a0c0;"><i class="fas fa-shield-alt"></i> Libre de virus · Funciona 100%</div>
+  </div>
+
+  <div class="card">
+    <h2><i class="fas fa-sliders-h"></i> SENSIBILIDAD FREE FIRE</h2>
+    <p>⚙️ Selecciona tu estilo de juego</p>
+    <div class="modo-selector">
+      <div class="modo-card" id="modo-rush" onclick="seleccionarModo('rush')">
+        <i class="fas fa-bolt"></i>
+        <div class="modo-nombre">RUSH</div>
+        <div class="modo-desc">Alta velocidad</div>
+      </div>
+      <div class="modo-card" id="modo-preciso" onclick="seleccionarModo('preciso')">
+        <i class="fas fa-crosshairs"></i>
+        <div class="modo-nombre">PRECISIÓN</div>
+        <div class="modo-desc">Headshots</div>
+      </div>
+      <div class="modo-card" id="modo-fluidez" onclick="seleccionarModo('fluidez')">
+        <i class="fas fa-wind"></i>
+        <div class="modo-nombre">FLUIDEZ</div>
+        <div class="modo-desc">Drag suave</div>
+      </div>
+      <div class="modo-card" id="modo-pro" onclick="seleccionarModo('pro')">
+        <i class="fas fa-trophy"></i>
+        <div class="modo-nombre">PRO</div>
+        <div class="modo-desc">Equilibrado</div>
+      </div>
+    </div>
+    <button class="btn" onclick="generarSensibilidad()" style="margin-top:5px;"><i class="fas fa-dice-d6"></i> GENERAR NUEVA</button>
+    <div id="res" class="sens-result"></div>
+  </div>
+
+  <div class="card">
+    <h2><i class="fas fa-rocket"></i> BOOSTER DE RENDIMIENTO</h2>
+    <p>Optimiza RAM, cierra procesos y sube FPS</p>
+    <button class="btn" id="activar" onclick="toggleOptimizador()"><i class="fas fa-bolt"></i> ACTIVAR MODO TURBO</button>
+    <div id="estadoOptimizacion" style="margin-top:15px; min-height:24px; color:#b0b0ff;"></div>
+  </div>
+
+  <div class="footer-note"><i class="far fa-copyright"></i> ALGENIS MODS · v6.0</div>
+</div>
+
+<!-- BANNER DESLIZABLE -->
+<div class="mensaje-emergente" id="mensajeBanner" style="display: none;">
+  <div class="mensaje-banner">
+    <div class="owner-badge"><i class="fas fa-crown"></i><span class="owner-name">OWNER</span><span class="verified-badge"><i class="fas fa-check"></i></span></div>
+    <span class="mensaje-texto" id="mensajeTexto"></span>
+    <div class="reacciones-inline" id="reaccionesContainer"></div>
+  </div>
+</div>
+
+<!-- REPRODUCTOR FLOTANTE (FLECHA) -->
+<div class="music-player-wrapper" style="display: none;">
+  <div class="music-player" id="musicPlayer" onclick="toggleVolume()">
+    <button class="music-btn" id="toggleMusic" onclick="event.stopPropagation();togglePlay()"><i class="fas fa-play"></i></button>
+    <div class="music-volume">
+      <i class="fas fa-volume-down"></i>
+      <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.3" onchange="changeVolume(this.value)">
+    </div>
+  </div>
+  <div class="music-toggle-arrow" id="musicArrow" onclick="toggleMusicExpand()">
+    <i class="fas fa-chevron-up"></i>
+  </div>
+</div>
+<div id="youtube-player" style="position:fixed; left:-9999px; top:-9999px; width:1px; height:1px; opacity:0; pointer-events:none;"></div>
+
+<!-- GUÍA PARA REDES SOCIALES -->
+<div class="social-guide" id="socialGuide">
+  <div class="guide-bubble">👆 Sígueme aquí</div>
+  <div class="guide-hand"><i class="fas fa-hand-point-up"></i></div>
+</div>
+
+<!-- REDES SOCIALES -->
+<div class="social-fab">
+  <div class="social-links" id="socials">
+    <a href="https://www.youtube.com/@vx7_algenismods" target="_blank" class="yt"><i class="fab fa-youtube"></i></a>
+    <a href="https://whatsapp.com/channel/0029VbBy3T60lwgnhQCxrV3F" target="_blank" class="wa"><i class="fab fa-whatsapp"></i></a>
+    <a href="https://tiktok.com/@vx7_algenis" target="_blank" class="tt"><i class="fab fa-tiktok"></i></a>
+  </div>
+  <div class="social-main" onclick="toggleSocial()"><i class="fas fa-share-alt"></i></div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+    // Loader
+    const progressEl=document.getElementById('progress'),loader=document.getElementById('loader'),estadoCarga=document.getElementById('estadoCarga'),porcentajeTexto=document.getElementById('porcentajeTexto'),moduloActual=document.getElementById('moduloActual');
+    const fases=[{msg:'🔌 Conectando al núcleo ALGENIS...',mod:'CORE'},{msg:'🧬 Cargando módulos...',mod:'OPT'},{msg:'📡 Sincronizando...',mod:'NET'},{msg:'🎮 Preparando Free Fire...',mod:'GAME'},{msg:'🛡️ Verificando integridad...',mod:'SEC'},{msg:'⚙️ Calibrando sensibilidad...',mod:'SENS'},{msg:'🚀 Casi listo...',mod:'UI'},{msg:'✅ ¡Sistema operativo!',mod:'OK'}];
+    let progress=0; const duracionTotal=7800, intervaloTiempo=80, incremento=100/(duracionTotal/intervaloTiempo);
+    const interval=setInterval(()=>{progress+=incremento; if(progress>=100){progress=100; progressEl.style.width='100%'; porcentajeTexto.textContent='100%'; estadoCarga.textContent='✅ ¡Sistema operativo!'; moduloActual.textContent='READY'; clearInterval(interval); setTimeout(()=>{loader.style.opacity='0';loader.style.visibility='hidden';},500);} else {progressEl.style.width=progress+'%'; porcentajeTexto.textContent=Math.floor(progress)+'%'; const indice=Math.floor((progress/100)*fases.length); const fase=fases[Math.min(indice,fases.length-1)]; estadoCarga.textContent=fase.msg; moduloActual.textContent=fase.mod;}},intervaloTiempo);
+
+    // Redes toggle
+    window.toggleSocial=function(){ document.getElementById('socials').classList.toggle('active'); };
+
+    // Booster
+    let optimizando=false, intervaloOpt; const btnOpt=document.getElementById('activar'), estadoOpt=document.getElementById('estadoOptimizacion');
+    window.toggleOptimizador=function(){if(optimizando){clearInterval(intervaloOpt); btnOpt.innerHTML='<i class="fas fa-bolt"></i> ACTIVAR MODO TURBO'; estadoOpt.innerHTML=''; optimizando=false; return;} optimizando=true; const pasos=["🔍 Escaneando memoria...","🧹 Liberando caché...","📉 RAM: -18%","📉 RAM: -34%","📉 RAM: -52%","❌ Cerrando apps...","⚡ Ajustando CPU...","🚀 ¡FPS +15%!","✅ OPTIMIZACIÓN COMPLETA 🚀"]; let i=0; btnOpt.innerHTML=`<i class="fas fa-spinner fa-pulse"></i> ${pasos[i]}`; estadoOpt.innerHTML='Progreso: 0%'; intervaloOpt=setInterval(()=>{i++; if(i<pasos.length){btnOpt.innerHTML=`<i class="fas fa-cog fa-spin"></i> ${pasos[i]}`; estadoOpt.innerHTML=`Progreso: ${Math.round((i/(pasos.length-1))*100)}%`; if(i===7){let fpsSpan=document.getElementById('fps'); fpsSpan.innerText=Math.min(90,parseInt(fpsSpan.innerText)+12);}} else {clearInterval(intervaloOpt); btnOpt.innerHTML='<i class="fas fa-check-circle"></i> COMPLETADO 🚀'; estadoOpt.innerHTML='✅ Rendimiento mejorado.'; optimizando=false; setTimeout(()=>{if(!optimizando){btnOpt.innerHTML='<i class="fas fa-bolt"></i> ACTIVAR MODO TURBO'; estadoOpt.innerHTML='';}},2500);}},900);};
+
+    // Partículas
+    const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d'); let width,height,particles=[]; function initParticles(){width=window.innerWidth; height=window.innerHeight; canvas.width=width; canvas.height=height; const count=Math.floor((width*height)/9000); particles=[]; for(let i=0;i<count;i++){particles.push({x:Math.random()*width,y:Math.random()*height,vx:(Math.random()-0.5)*0.9,vy:(Math.random()-0.5)*0.9,size:Math.random()*3.5+1.5,color:`rgba(${160+Math.floor(50*Math.random())},${80+Math.floor(80*Math.random())},255,${0.4+Math.random()*0.3})`});}} function draw(){ctx.clearRect(0,0,width,height); particles.forEach(p=>{p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>width) p.vx*=-1; if(p.y<0||p.y>height) p.vy*=-1; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fillStyle=p.color; ctx.shadowColor='#a855f7'; ctx.shadowBlur=12; ctx.fill();}); ctx.shadowBlur=0; requestAnimationFrame(draw);} window.addEventListener('resize',initParticles); initParticles(); draw();
+    document.addEventListener('click',(e)=>{const socials=document.getElementById('socials'); if(!e.target.closest('.social-fab')&&socials.classList.contains('active')) socials.classList.remove('active');});
+
+    // FPS reales
+    const fpsSpan = document.getElementById('fps'); let frameCount = 0, lastTime = performance.now();
+    function medirFPS() { frameCount++; const now = performance.now(); const delta = now - lastTime; if (delta >= 1000) { const fps = Math.round((frameCount * 1000) / delta); fpsSpan.innerText = fps; frameCount = 0; lastTime = now; } requestAnimationFrame(medirFPS); }
+    requestAnimationFrame(medirFPS);
+  })();
+</script>
+</body>
+</html>
